@@ -413,6 +413,7 @@ impl<'a> Context<'a> {
             "nu" => Shell::Nu,
             "xonsh" => Shell::Xonsh,
             "cmd" => Shell::Cmd,
+            "hafod" => Shell::Hafod,
             _ => Shell::Unknown,
         }
     }
@@ -934,6 +935,7 @@ pub enum Shell {
     Nu,
     Xonsh,
     Cmd,
+    Hafod,
     Unknown,
 }
 

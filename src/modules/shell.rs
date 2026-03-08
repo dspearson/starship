@@ -28,6 +28,7 @@ pub fn module<'a>(context: &'a Context) -> Option<Module<'a>> {
                     Shell::Nu => Some(config.nu_indicator),
                     Shell::Xonsh => Some(config.xonsh_indicator),
                     Shell::Cmd => Some(config.cmd_indicator),
+                    Shell::Hafod => Some(config.hafod_indicator),
                     Shell::Unknown => Some(config.unknown_indicator),
                 },
                 _ => None,
@@ -47,6 +48,7 @@ pub fn module<'a>(context: &'a Context) -> Option<Module<'a>> {
                 "tcsh_indicator" => Some(Ok(config.tcsh_indicator)),
                 "xonsh_indicator" => Some(Ok(config.xonsh_indicator)),
                 "cmd_indicator" => Some(Ok(config.cmd_indicator)),
+                "hafod_indicator" => Some(Ok(config.hafod_indicator)),
                 "unknown_indicator" => Some(Ok(config.unknown_indicator)),
                 _ => None,
             })
@@ -388,6 +390,33 @@ mod tests {
             })
             .collect();
 
+        assert_eq!(expected, actual);
+    }
+
+    #[test]
+    fn test_hafod_default_format() {
+        let expected = Some(format!("{} ", Color::White.bold().paint("hfd")));
+        let actual = ModuleRenderer::new("shell")
+            .shell(Shell::Hafod)
+            .config(toml::toml! {
+                [shell]
+                disabled = false
+            })
+            .collect();
+        assert_eq!(expected, actual);
+    }
+
+    #[test]
+    fn test_hafod_custom_format() {
+        let expected = Some(format!("{} ", Color::Cyan.bold().paint("hafod")));
+        let actual = ModuleRenderer::new("shell")
+            .shell(Shell::Hafod)
+            .config(toml::toml! {
+                [shell]
+                hafod_indicator = "[hafod](bold cyan)"
+                disabled = false
+            })
+            .collect();
         assert_eq!(expected, actual);
     }
 

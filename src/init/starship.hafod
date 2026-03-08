@@ -1,0 +1,58 @@
+;;; Starship init script for hafod
+;;; Wire starship prompt into hafod's interactive REPL.
+
+(import (only (hafod environment) setenv)
+        (only (hafod interactive)
+              repl-prompt-hook repl-right-prompt-hook
+              repl-continuation-prompt
+              last-status last-duration
+              terminal-width background-job-count)
+        (only (hafod collect) run/string*)
+        (only (hafod process) exec-path))
+
+;; Shell identity
+(setenv "STARSHIP_SHELL" "hafod")
+
+;; Session key (16-char alphanumeric from starship)
+(let ([raw (run/string* (lambda () (exec-path "::STARSHIP::" "session")))])
+  (setenv "STARSHIP_SESSION_KEY"
+    (let ([len (string-length raw)])
+      (if (and (> len 0) (char=? (string-ref raw (- len 1)) #\newline))
+          (substring raw 0 (- len 1))
+          raw))))
+
+;; Left prompt hook
+(repl-prompt-hook
+  (lambda ()
+    (let ([output (run/string*
+                    (lambda ()
+                      (exec-path "::STARSHIP::"
+                        "prompt"
+                        (string-append "--status=" (number->string (last-status)))
+                        (string-append "--cmd-duration=" (number->string (last-duration)))
+                        (string-append "--terminal-width=" (number->string (terminal-width)))
+                        (string-append "--jobs=" (number->string (background-job-count))))))])
+      (display output (console-output-port))
+      (flush-output-port (console-output-port)))))
+
+;; Right prompt hook
+(repl-right-prompt-hook
+  (lambda ()
+    (let ([output (run/string*
+                    (lambda ()
+                      (exec-path "::STARSHIP::"
+                        "prompt"
+                        "--right"
+                        (string-append "--status=" (number->string (last-status)))
+                        (string-append "--cmd-duration=" (number->string (last-duration)))
+                        (string-append "--terminal-width=" (number->string (terminal-width)))
+                        (string-append "--jobs=" (number->string (background-job-count))))))])
+      (display output))))
+
+;; Continuation prompt (cached at init time, not called per-prompt)
+(repl-continuation-prompt
+  (let ([raw (run/string* (lambda () (exec-path "::STARSHIP::" "prompt" "--continuation")))])
+    (let ([len (string-length raw)])
+      (if (and (> len 0) (char=? (string-ref raw (- len 1)) #\newline))
+          (substring raw 0 (- len 1))
+          raw))))

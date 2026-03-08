@@ -180,6 +180,7 @@ pub fn init_stub(shell_name: &str) -> io::Result<()> {
             starship.sprint_posix()?
         ),
         "cmd" => print_script(CMDEXE_INIT, &StarshipPath::init()?.sprint_cmdexe()?),
+        "hafod" => print_script(HAFOD_INIT, &starship.sprint_posix()?),
         _ => {
             eprintln!(
                 "{shell_basename} is not yet supported by starship.\n\
@@ -187,6 +188,7 @@ pub fn init_stub(shell_name: &str) -> io::Result<()> {
                  * bash\n\
                  * elvish\n\
                  * fish\n\
+                 * hafod\n\
                  * ion\n\
                  * powershell\n\
                  * tcsh\n\
@@ -218,6 +220,7 @@ pub fn init_main(shell_name: &str) -> io::Result<()> {
         "elvish" => print_script(ELVISH_INIT, &starship_path.sprint()?),
         "tcsh" => print_script(TCSH_INIT, &starship_path.sprint_posix()?),
         "xonsh" => print_script(XONSH_INIT, &starship_path.sprint_posix()?),
+        "hafod" => print_script(HAFOD_INIT, &starship_path.sprint_posix()?),
         _ => {
             println!(
                 "printf \"Shell name detection failed on phase two init.\\n\
@@ -269,9 +272,66 @@ const XONSH_INIT: &str = include_str!("starship.xsh");
 
 const CMDEXE_INIT: &str = include_str!("starship.lua");
 
+const HAFOD_INIT: &str = include_str!("starship.hafod");
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn hafod_init_sets_shell_env() {
+        let script = HAFOD_INIT.replace("::STARSHIP::", "/usr/bin/starship");
+        assert!(script.contains(r#"(setenv "STARSHIP_SHELL" "hafod")"#));
+    }
+
+    #[test]
+    fn hafod_init_sets_session_key() {
+        let script = HAFOD_INIT.replace("::STARSHIP::", "/usr/bin/starship");
+        assert!(script.contains("STARSHIP_SESSION_KEY"));
+        assert!(script.contains("session"));
+    }
+
+    #[test]
+    fn hafod_init_wires_prompt_hook() {
+        let script = HAFOD_INIT.replace("::STARSHIP::", "/usr/bin/starship");
+        assert!(script.contains("repl-prompt-hook"));
+        assert!(script.contains("--status="));
+        assert!(script.contains("--cmd-duration="));
+        assert!(script.contains("--terminal-width="));
+        assert!(script.contains("--jobs="));
+    }
+
+    #[test]
+    fn hafod_init_replaces_starship_token() {
+        let script = HAFOD_INIT.replace("::STARSHIP::", "/usr/bin/starship");
+        assert!(!script.contains("::STARSHIP::"));
+    }
+
+    #[test]
+    fn hafod_init_wires_right_prompt() {
+        let script = HAFOD_INIT.replace("::STARSHIP::", "/usr/bin/starship");
+        assert!(script.contains("repl-right-prompt-hook"));
+        assert!(script.contains("\"--right\""));
+        assert!(script.contains("--status="));
+        assert!(script.contains("--cmd-duration="));
+        assert!(script.contains("--terminal-width="));
+        assert!(script.contains("--jobs="));
+    }
+
+    #[test]
+    fn hafod_init_caches_continuation() {
+        let script = HAFOD_INIT.replace("::STARSHIP::", "/usr/bin/starship");
+        assert!(script.contains("repl-continuation-prompt"));
+        assert!(script.contains("\"--continuation\""));
+    }
+
+    #[test]
+    fn hafod_init_balanced_parens() {
+        let script = HAFOD_INIT.replace("::STARSHIP::", "/usr/bin/starship");
+        let opens = script.chars().filter(|&c| c == '(').count();
+        let closes = script.chars().filter(|&c| c == ')').count();
+        assert_eq!(opens, closes, "Unbalanced parentheses: {opens} open vs {closes} close");
+    }
+
     #[test]
     fn escape_pwsh() -> io::Result<()> {
         let starship_path = StarshipPath {
